@@ -23,7 +23,7 @@ export default () => Module.slashCommands.make("commands-server-allow", c => {c
 			afterLastIndex = focused.value.substring(index + 1);
 		}
 
-		return interaction.respond(Array.from(Module.slashCommands.values()).filter(s => s.type === "guild").sort((a, b) => b.name.indexOf(afterLastIndex) - a.name.indexOf(afterLastIndex)).slice(0, 10).map(s => beforeLastIndex + s.name + ",").map(s => {return {name: s, value: s}}));
+		return interaction.respond(Array.from(Module.slashCommands.values()).filter(s => s.type === "guild").sort((a, b) => b.name.indexOf(afterLastIndex) - a.name.indexOf(afterLastIndex)).slice(0, 10).map(s => beforeLastIndex + s.name + ",").map(s => s.length > 100 ? (s.substring(0, 97) + "...") : s).map(s => {return {name: s, value: s}}));
 	}
 })
 .setChatInput(async(interaction) => {
