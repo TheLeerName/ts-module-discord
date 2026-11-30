@@ -23,7 +23,20 @@ export default class Data extends BaseData {
 		this.needsSave = !this.registerFieldString(json, "activity");
 		this.needsSave = !this.registerFieldString(json, "masterGuildID");
 		//needsSave = !this.registerFieldMap(json, "slashCommandVersions");
-		this.needsSave = !this.registerFieldMap(json, "slashCommandGuildAllowed");
+		this.needsSave = !this.registerFieldMap(json, "slashCommandGuildAllowed",
+			savedValue => {
+				for (const [k, v] of Object.entries(savedValue)) {
+					let m: Map<string, boolean> | undefined;
+					for (const [k1, v1] of Object.entries(v as Record<string, boolean>)) {
+						m??= new Map();
+						m.set(k1, v1);
+					}
+					if (m != null)
+						this.slashCommandGuildAllowed.set(k, m);
+				}
+			},
+			() => Object.fromEntries(Array.from(this.slashCommandGuildAllowed.entries()).map(([k, v]) => [k, Object.fromEntries(v.entries())])),
+		);
 
 		this.save();
 		return this;
