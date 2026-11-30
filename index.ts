@@ -48,10 +48,10 @@ export class DiscordClient<Ready extends boolean = boolean> extends Discord.Clie
 
 export interface Events {
 	/** Put all your needed intents, partials, scopes, permissions here! */
-	beforeClientCreation: () => void;
+	clientCreation: (discord: Module) => void;
 	/** Put all your discord event listeners here! */
-	afterClientCreation: () => void;
-	afterClientConnection: () => void;
+	afterClientCreation: (discord: Module) => void;
+	afterClientConnection: (discord: Module) => void;
 }
 
 export class Module extends EventEmitter implements Core.IModule {
@@ -90,9 +90,54 @@ export class Module extends EventEmitter implements Core.IModule {
 		this.log.info(`Discord bot is attempting to reconnect...`);
 	}
 
-	/** **WARNING:** when calling this method, all event listeners will be deleted */
-	createClient() {
+	createClient(full = true) {
+		if (this.client != null) this.client.destroy();
+		this.emit("clientCreation", this);
 		(this.client as any) = new DiscordClient({failIfNotExists: false, intents: this.intents, partials: this.partials});
+		if (full) {
+			this.slashCommands.registerDiscordCallbacks();
+			this.client
+				.on("debug", m => this.log.verbose(m))
+				.on("warn", m => this.log.warn(m))
+				.on("error", e => this.log.error(e))
+				.on("shard0Resume", (replayedEvents) => {
+					this.log.info(`Discord bot reconnected`, {args: {replayedEvents}});
+					this.client.once("shard0Reconnecting", () => this.onShard0Reconnecting());
+				})
+				.on("shard0Ready", (unavailableGuilds) => {
+					this.log.info(`Discord bot connected`, {args: {unavailableGuilds}});
+					this.client.once("shard0Reconnecting", () => this.onShard0Reconnecting());
+				})
+				.on("guildCreate", guild => {
+					this.log.info("Bot was invited to the guild", {args: {guild: this.getGuildNameAndID(guild)}});
+				})
+				.on("guildDelete", guild => {
+					this.log.info("Bot was kicked from the guild or guild was deleted", {args: {guild: this.getGuildNameAndID(guild)}});
+				})
+				.rest.on("rateLimited", (info) => {
+					this.log.warn(`Rate limit hit!`, {args: {info}});
+				});
+
+			if (this.data.activity.length > 0)
+				this.client.options.presence = {activities: [{
+					type: Discord.ActivityType.Custom,
+					name: this.data.activity.replaceAll("%version%", this.core.version)
+				}]};
+			this.client.login(this.data.token).then(_ => {
+				this.emit("afterClientConnection", this);
+			}).catch(e => {
+				/*if (e instanceof Discord.HTTPError) {
+					if (e.code === Discord.DiscordjsErrorCodes.TokenInvalid) {
+						this.log.fatal(`Discord token is invalid, set it with "node index.js discord:init"`, {args: {
+							originalErrorMessage: `${e.code}: ${e.message}`
+						}});
+					}
+				}*/
+				throw e;
+			});
+
+			this.emit("afterClientCreation", this);
+		}
 		return this;
 	}
 
@@ -100,8 +145,8 @@ export class Module extends EventEmitter implements Core.IModule {
 		super();
 		//throw new Error("nope.");
 
-		RegisterTerminalCommandInit();
-		RegisterTerminalCommandGetInviteLink();
+		RegisterTerminalCommandInit;
+		RegisterTerminalCommandGetInviteLink;
 	}
 
 	async load() {
@@ -116,53 +161,7 @@ export class Module extends EventEmitter implements Core.IModule {
 	async initialize() {
 		await this.load();
 		this.data.checkRequiredFields();
-
-		this.emit("beforeClientCreation");
 		this.createClient();
-		this.slashCommands.initialize();
-
-		this.client
-			.on("debug", m => this.log.verbose(m))
-			.on("warn", m => this.log.warn(m))
-			.on("error", e => this.log.error(e))
-			.on("shard0Resume", (replayedEvents) => {
-				this.log.info(`Discord bot reconnected`, {args: {replayedEvents}});
-				this.client.once("shard0Reconnecting", () => this.onShard0Reconnecting());
-			})
-			.on("shard0Ready", (unavailableGuilds) => {
-				this.log.info(`Discord bot connected`, {args: {unavailableGuilds}});
-				this.client.once("shard0Reconnecting", () => this.onShard0Reconnecting());
-			})
-			.on("guildCreate", guild => {
-				this.log.info("Bot was invited to the guild", {args: {guild: this.getGuildNameAndID(guild)}});
-			})
-			.on("guildDelete", guild => {
-				this.log.info("Bot was kicked from the guild or guild was deleted", {args: {guild: this.getGuildNameAndID(guild)}});
-			})
-			.rest.on("rateLimited", (info) => {
-				this.log.warn(`Rate limit hit!`, {args: {info}});
-			});
-
-		this.emit("afterClientCreation");
-
-		if (this.data.activity.length > 0)
-			this.client.options.presence = {activities: [{
-				type: Discord.ActivityType.Custom,
-				name: this.data.activity.replaceAll("%version%", this.core.version)
-			}]};
-		this.client.login(this.data.token).then(_ => {
-			this.slashCommands.initialize2();
-			this.emit("afterClientConnection");
-		}).catch(e => {
-			/*if (e instanceof Discord.HTTPError) {
-				if (e.code === Discord.DiscordjsErrorCodes.TokenInvalid) {
-					this.log.fatal(`Discord token is invalid, set it with "node index.js discord:init"`, {args: {
-						originalErrorMessage: `${e.code}: ${e.message}`
-					}});
-				}
-			}*/
-			throw e;
-		});
 	}
 
 	async fetchChannelWithNotFoundHandling(guild: Discord.Guild, id: Discord.Snowflake, options?: Discord.BaseFetchOptions) {

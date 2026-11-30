@@ -29,7 +29,7 @@ export class SlashCommand extends Discord.SlashCommandBuilder {
 			return true;
 
 		const guilds = Module.data.slashCommandGuildAllowed.get(this.name);
-		if (!guilds) return !GUILD_SLASH_COMMAND_RESTRICT_BY_DEFAULT;
+		if (guilds == null) return !GUILD_SLASH_COMMAND_RESTRICT_BY_DEFAULT;
 		return guilds.get(guildID) ?? !GUILD_SLASH_COMMAND_RESTRICT_BY_DEFAULT;
 	}
 	/** **NOTE:** this method may set {@link Module.data.needsSave} to `true` */
@@ -177,16 +177,17 @@ export class SlashCommands extends Map<string, SlashCommand> {
 		return this;
 	}
 
-	initialize() {
-		PingCommand();
-		CommandsUpdateCommand();
-
+	registerDiscordCallbacks() {
 		Module.client
 			.on("guildCreate", guild => this.resetGuild(guild))
 			.on("interactionCreate", interaction => this.interactionCreate(interaction));
+		Module.prependOnceListener("afterClientConnection", () => this.afterDiscordClientConnection());
 	}
 
-	async initialize2() {
+	protected async afterDiscordClientConnection() {
+		PingCommand();
+		CommandsUpdateCommand();
+
 		if (Module.data.masterGuildID.length > 0) {
 			const commands = [InviteLinkCommand(), ServerAllowCommand(), ServerBanCommand()];
 			try {

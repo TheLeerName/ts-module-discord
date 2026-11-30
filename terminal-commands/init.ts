@@ -1,4 +1,4 @@
-import TerminalCommands, { readline } from "../../../terminal-commands/index.js";
+import Core, { type readline } from "../../../index.js";
 import Module from "../index.js";
 
 async function tokenPart(rl: readline.Interface) {
@@ -11,7 +11,7 @@ async function tokenPart(rl: readline.Interface) {
 	let date = Date.now();
 	console.log("\nWaiting for connection...");
 
-	Module.createClient();
+	Module.createClient(false);
 	let result = "";
 	try {
 		result = await Module.client.login(token);
@@ -112,60 +112,57 @@ async function masterGuildIDPart(rl: readline.Interface) {
 	console.log("Saved!");
 }
 
-export default () => {
-	TerminalCommands.registerWithReadlineInterface("discord:init", async(argv, rl) => {
-		await Module.load();
-		console.log("");
+export default Core.terminalCommands.registerWithReadlineInterface("discord:init", async(argv, rl) => {
+	console.log("");
 
-		if (argv.length > 0) {
-			if (argv.includes("token")) {
-					await tokenPart(rl);
-				console.log("");
-			}
-		} else {
-			if (Module.data.token.length < 1)
+	if (argv.length > 0) {
+		if (argv.includes("token")) {
 				await tokenPart(rl);
-			else {
-				if ((await rl.question("Edit Discord bot token? (y/n): ")).toLowerCase() === "y")
-					await tokenPart(rl);
-			}
 			console.log("");
 		}
+	} else {
+		if (Module.data.token.length < 1)
+			await tokenPart(rl);
+		else {
+			if ((await rl.question("Edit Discord bot token? (y/n): ")).toLowerCase() === "y")
+				await tokenPart(rl);
+		}
+		console.log("");
+	}
 
-		if (argv.length > 0) {
-			if (argv.includes("activity")) {
-				await activityPart(rl);
+	if (argv.length > 0) {
+		if (argv.includes("activity")) {
+			await activityPart(rl);
+			console.log("");
+		}
+	} else {
+		if (Module.data.activity.length < 1)
+			await activityPart(rl);
+		else {
+			if ((await rl.question("Edit Discord bot activity status? (y/n): ")).toLowerCase() === "y") {
 				console.log("");
-			}
-		} else {
-			if (Module.data.activity.length < 1)
 				await activityPart(rl);
-			else {
-				if ((await rl.question("Edit Discord bot activity status? (y/n): ")).toLowerCase() === "y") {
-					console.log("");
-					await activityPart(rl);
-				}
 			}
+		}
+		console.log("");
+	}
+
+	if (argv.length > 0) {
+		if (argv.includes("masterGuildID")) {
+			await masterGuildIDPart(rl);
 			console.log("");
 		}
-
-		if (argv.length > 0) {
-			if (argv.includes("masterGuildID")) {
-				await masterGuildIDPart(rl);
+	} else {
+		if (Module.data.masterGuildID.length < 1)
+			await masterGuildIDPart(rl);
+		else {
+			if ((await rl.question("Edit Discord master guild ID? (y/n): ")).toLowerCase() === "y") {
 				console.log("");
-			}
-		} else {
-			if (Module.data.masterGuildID.length < 1)
 				await masterGuildIDPart(rl);
-			else {
-				if ((await rl.question("Edit Discord master guild ID? (y/n): ")).toLowerCase() === "y") {
-					console.log("");
-					await masterGuildIDPart(rl);
-				}
 			}
-			console.log("");
 		}
+		console.log("");
+	}
 
-		return true;
-	});
-}
+	return true;
+});
