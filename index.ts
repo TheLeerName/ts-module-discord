@@ -1,5 +1,6 @@
 import * as Core from "../../index.js";
 import Data from "./data.js";
+import DiscordTaskController from "./tasks.js";
 import SlashCommands from "./slash-commands/index.js";
 import RegisterTerminalCommandInit from "./terminal-commands/init.js";
 import RegisterTerminalCommandGetInviteLink from "./terminal-commands/get-invite-link.js";
@@ -61,6 +62,7 @@ export class Module extends EventEmitter implements Core.IModule {
 	readonly log: Core.ModuleLogFunctions;
 	readonly client: DiscordClient<true>;
 	readonly slashCommands = SlashCommands;
+	readonly tasks: DiscordTaskController;
 
 	readonly intents: Discord.GatewayIntentBits[] = [];
 	addIntents(...intents: Discord.GatewayIntentBits[]) {
@@ -96,6 +98,7 @@ export class Module extends EventEmitter implements Core.IModule {
 		(this.client as any) = new DiscordClient({failIfNotExists: false, intents: this.intents, partials: this.partials});
 		if (full) {
 			this.slashCommands.registerDiscordCallbacks();
+			this.tasks.registerDiscordCallbacks(this.client);
 			this.client
 				.on("debug", m => this.log.verbose(m))
 				.on("warn", m => this.log.warn(m))
@@ -113,9 +116,6 @@ export class Module extends EventEmitter implements Core.IModule {
 				})
 				.on("guildDelete", guild => {
 					this.log.info("Bot was kicked from the guild or guild was deleted", {args: {guild: this.getGuildNameAndID(guild)}});
-				})
-				.rest.on("rateLimited", (info) => {
-					this.log.warn(`Rate limit hit!`, {args: {info}});
 				});
 
 			if (this.data.activity.length > 0)
@@ -154,6 +154,7 @@ export class Module extends EventEmitter implements Core.IModule {
 			data: new Data(this),
 			core: Core.default,
 			log: Core.default.log.makeFunctions(this.name),
+			tasks: new DiscordTaskController(),
 		});
 		this.data.initialize();
 	}
@@ -164,40 +165,19 @@ export class Module extends EventEmitter implements Core.IModule {
 		this.createClient();
 	}
 
-	async fetchChannelWithNotFoundHandling(guild: Discord.Guild, id: Discord.Snowflake, options?: Discord.BaseFetchOptions) {
-		try {
-			return guild.channels.fetch(id, options);
-		}
-		catch(e) {
-			if (e instanceof Discord.DiscordAPIError && e.code === 10003) {
-				return null;
-			}
-			throw e;
-		}
+	/** @returns If `null`, channel wasn't found */
+	async fetchGuildChannel(guild: Discord.Guild, id: Discord.Snowflake, options?: Discord.BaseFetchOptions) {
+		return this.tasks.fetchGuildChannel(guild, id, options);
 	}
 
-	async fetchGuildMemberWithNotFoundHandling(guild: Discord.Guild, options: Discord.UserResolvable | Discord.FetchMemberOptions | (Discord.FetchMembersOptions & { user: Discord.UserResolvable })) {
-		try {
-			return guild.members.fetch(options);
-		}
-		catch(e) {
-			if (e instanceof Discord.DiscordAPIError && e.code === 10013) {
-				return null;
-			}
-			throw e;
-		}
+	/** @returns If `null`, member wasn't found */
+	async fetchGuildMember(guild: Discord.Guild, options: Discord.UserResolvable | Discord.FetchMemberOptions) {
+		return this.tasks.fetchGuildMember(guild, options);
 	}
 
-	async fetchMessageWithNotFoundHandling(channel: Discord.SendableChannels, options: Discord.MessageResolvable | Discord.FetchMessageOptions) {
-		try {
-			return channel.messages.fetch(options);
-		}
-		catch(e) {
-			if (e instanceof Discord.DiscordAPIError && e.code === 10008) {
-				return null;
-			}
-			throw e;
-		}
+	/** @returns If `null`, message wasn't found */
+	async fetchMessage(channel: Discord.SendableChannels, options: Discord.MessageResolvable | Discord.FetchMessageOptions) {
+		return this.tasks.fetchMessage(channel, options);
 	}
 
 	/** @returns `${guild.name} (${guild.id})` */
