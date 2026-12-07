@@ -8,53 +8,6 @@ import RegisterTerminalCommandGetInviteLink from "./terminal-commands/get-invite
 import * as Discord from "discord.js";
 import EventEmitter from "node:events";
 
-export interface DiscordClientEvents extends Discord.ClientEvents {
-	shard0Ready: [unavailableGuilds: Set<string> | undefined];
-	shard0Resume: [replayedEvents: number];
-	shard0Reconnecting: [];
-}
-
-export class DiscordClient<Ready extends boolean = boolean> extends Discord.Client<Ready> {
-	constructor(options: Discord.ClientOptions) {
-		super(options);
-
-		this.prependListener("shardReady", (shardId, unavailableGuilds) => {
-			if (shardId === 0) this.emit("shard0Ready", unavailableGuilds);
-		}).prependListener("shardResume", (shardId, replayedEvents) => {
-			if (shardId === 0) this.emit("shard0Resume", replayedEvents);
-		}).prependListener("shardReconnecting", (shardId) => {
-			if (shardId === 0) this.emit("shard0Reconnecting");
-		});
-	}
-
-	override once<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
-		return super.once(event as any, listener);
-	}
-	override prependOnceListener<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
-		return super.prependOnceListener(event as any, listener);
-	}
-	override on<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
-		return super.on(event as any, listener);
-	}
-	override prependListener<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
-		return super.prependListener(event as any, listener);
-	}
-	override off<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
-		return super.off(event as any, listener);
-	}
-	override emit<Event extends keyof DiscordClientEvents>(event: Event, ...args: DiscordClientEvents[Event]) {
-		return super.emit(event as any, ...args);
-	}
-}
-
-export interface Events {
-	/** Put all your needed intents, partials, scopes, permissions here! */
-	clientCreation: (discord: Module) => void;
-	/** Put all your discord event listeners here! */
-	afterClientCreation: (discord: Module) => void;
-	afterClientConnection: (discord: Module) => void;
-}
-
 export class Module extends EventEmitter implements Core.IModule {
 	readonly name = "discord" as const;
 	readonly data: Data;
@@ -228,6 +181,54 @@ export class Module extends EventEmitter implements Core.IModule {
 		return super.emit(eventName, ...args);
 	}
 }
+
+export interface DiscordClientEvents extends Discord.ClientEvents {
+	shard0Ready: [unavailableGuilds: Set<string> | undefined];
+	shard0Resume: [replayedEvents: number];
+	shard0Reconnecting: [];
+}
+
+export class DiscordClient<Ready extends boolean = boolean> extends Discord.Client<Ready> {
+	constructor(options: Discord.ClientOptions) {
+		super(options);
+
+		this.prependListener("shardReady", (shardId, unavailableGuilds) => {
+			if (shardId === 0) this.emit("shard0Ready", unavailableGuilds);
+		}).prependListener("shardResume", (shardId, replayedEvents) => {
+			if (shardId === 0) this.emit("shard0Resume", replayedEvents);
+		}).prependListener("shardReconnecting", (shardId) => {
+			if (shardId === 0) this.emit("shard0Reconnecting");
+		});
+	}
+
+	override once<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
+		return super.once(event as any, listener);
+	}
+	override prependOnceListener<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
+		return super.prependOnceListener(event as any, listener);
+	}
+	override on<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
+		return super.on(event as any, listener);
+	}
+	override prependListener<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
+		return super.prependListener(event as any, listener);
+	}
+	override off<Event extends keyof DiscordClientEvents>(event: Event, listener: (...args: DiscordClientEvents[Event]) => void) {
+		return super.off(event as any, listener);
+	}
+	override emit<Event extends keyof DiscordClientEvents>(event: Event, ...args: DiscordClientEvents[Event]) {
+		return super.emit(event as any, ...args);
+	}
+}
+
+export interface Events {
+	/** Put all your needed intents, partials, scopes, permissions here! */
+	clientCreation: (discord: Module) => void;
+	/** Put all your discord event listeners here! */
+	afterClientCreation: (discord: Module) => void;
+	afterClientConnection: (discord: Module) => void;
+}
+
 export default new Module();
 
 export * from "./slash-commands/index.js";
