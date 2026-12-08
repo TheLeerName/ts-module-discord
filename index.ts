@@ -112,7 +112,7 @@ export class Module extends EventEmitter implements Core.IModule {
 
 	async initialize() {
 		await this.load();
-		this.data.checkRequiredFields();
+		await this.data.checkRequiredFields();
 		this.createClient();
 	}
 

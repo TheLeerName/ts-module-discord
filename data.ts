@@ -49,8 +49,8 @@ export default class Data extends BaseData {
 		}
 	}
 
-	checkRequiredFields() {
+	async checkRequiredFields() {
 		if (this.token.length < 1)
-			Core.log.fatal(`Config parameter "token" is empty, please initialize app with "node index.js discord:init"`);
+			return Core.log.fatal(`Config parameter "token" is empty, please initialize app with "node index.js discord:init"`);
 	}
 }
