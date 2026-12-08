@@ -74,15 +74,15 @@ export default () => Module.slashCommands.make("commands-server-allow", c => {c
 		]});
 		Module.log.info(`Command ${interaction.commandName} success`, {args});
 	}
-	catch(error) {
+	catch(causedBy) {
 		await interaction.editReply({embeds: [new EmbedBuilder()
 			.setTitle(`:x: Ошибка!`)
-			.setDescription(`\`\`\`\n${error.message}\n\`\`\``)
+			.setDescription(`\`\`\`\n${Module.core.errorToString(causedBy)}\n\`\`\``)
 			.setColor("#dd2e44")
 			.setFooter({text: `Время обработки: ${Module.core.humanizeDuration(Date.now() - start)}`})
 		]});
 
-		Module.log.error(`Command ${interaction.commandName} failed`, {error, args});
+		Module.log.error(`Command ${interaction.commandName} failed`, {causedBy, args});
 	}
 });
 c

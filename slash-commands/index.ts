@@ -101,8 +101,8 @@ export class SlashCommand extends Discord.SlashCommandBuilder {
 		try {
 			json = super.toJSON();
 		}
-		catch(error) {
-			Module.log.fatal("Slash command validation failed", {error, args: {name: this.name}});
+		catch(causedBy) {
+			Module.log.fatal("Slash command validation failed", {causedBy, args: {name: this.name}});
 		}
 
 		delete json.version;
@@ -193,10 +193,10 @@ export class SlashCommands extends Map<string, SlashCommand> {
 			try {
 				await Module.client.guilds.fetch(Module.data.masterGuildID);
 			}
-			catch(error) {
+			catch(causedBy) {
 				for (const { name } of commands)
 					this.delete(name);
-				Module.log.error(`Commands ${commands.map(c => c.name).join(", ")} were disabled`, {error, args: {guildID: Module.data.masterGuildID}});
+				Module.log.error(`Commands ${commands.map(c => c.name).join(", ")} were disabled`, {causedBy, args: {guildID: Module.data.masterGuildID}});
 			}
 		}
 
