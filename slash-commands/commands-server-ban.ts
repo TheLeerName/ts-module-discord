@@ -60,7 +60,7 @@ export default () => Module.slashCommands.make("commands-server-ban", c => {c
 			}
 		}
 		finally {
-			await Module.data.save();
+			Module.data.save(true);
 		}
 
 		await Module.slashCommands.resetGuild(guild);

@@ -12,9 +12,6 @@ export default class Data extends BaseData {
 	/** slash command name, guild ids */
 	slashCommandGuildAllowed: Map<string, Map<string, boolean>> = new Map();
 
-	/** If this `true`, next call of {@link save()} will save data */
-	needsSave = false;
-
 	initialize() {
 		const json = this.getSavedFields();
 		this.needsSave = true;
@@ -40,13 +37,6 @@ export default class Data extends BaseData {
 
 		this.save();
 		return this;
-	}
-
-	async save(force?: boolean) {
-		if (force || this.needsSave) {
-			await super.save();
-			this.needsSave = false;
-		}
 	}
 
 	async checkRequiredFields() {

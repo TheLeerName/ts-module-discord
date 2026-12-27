@@ -62,7 +62,7 @@ export default () => Module.slashCommands.make("commands-server-allow", c => {c
 			}
 		}
 		finally {
-			await Module.data.save();
+			Module.data.save(true);
 		}
 
 		await Module.slashCommands.resetGuild(guild);
