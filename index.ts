@@ -10,12 +10,12 @@ import EventEmitter from "node:events";
 
 export class Module extends EventEmitter implements Core.IModule {
 	readonly name = "discord" as const;
-	readonly data: Data;
-	readonly core: Core.Core;
-	readonly log: Core.ModuleLogFunctions;
-	readonly client: DiscordClient<true>;
+	readonly data!: Data;
+	readonly core!: Core.Core;
+	readonly log!: Core.ModuleLogFunctions;
+	readonly client!: DiscordClient<true>;
 	readonly slashCommands = SlashCommands;
-	readonly tasks: DiscordTaskController;
+	readonly tasks!: DiscordTaskController;
 
 	readonly intents: Discord.GatewayIntentBits[] = [];
 	addIntents(...intents: Discord.GatewayIntentBits[]) {
