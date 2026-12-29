@@ -100,6 +100,7 @@ export class Module extends EventEmitter implements Core.IModule {
 		RegisterTerminalCommandGetInviteLink;
 	}
 
+	/** **WARNING:** do not call it twice! */
 	async load() {
 		Core.default.modules.setReadonlyFields(this, {
 			data: new Data(this),
